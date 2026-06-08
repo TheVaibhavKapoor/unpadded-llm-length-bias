@@ -1,0 +1,29 @@
+{
+ "b": 0.37,
+ "c_step": 0.808,
+ "odds_ratio_step": 2.24,
+ "odds_ratio_per_doubling": 1.29,
+ "gaps": {
+  "alpaca-7b": 0.43,
+  "Mixtral-8x7B-Instruct-v0.1": 0.01,
+  "gpt-3.5-turbo-1106": 2.19,
+  "gpt4_0613": 8.53,
+  "claude-2.1": 7.36,
+  "gpt4_1106_preview": 19.43
+ },
+ "mean_abs_gap": 6.33,
+ "shortest_models": [
+  [
+   -5.35,
+   "gpt4_gamed"
+  ],
+  [
+   -2.1,
+   "text_davinci_001"
+  ],
+  [
+   -1.86,
+   "alpaca-7b_concise"
+  ]
+ ]
+}
