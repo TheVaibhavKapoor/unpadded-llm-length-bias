@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="Vaibhav Kapoor" />
+  <title>Unpadded: One Length Slope per Judge. A Pre-Registered Test of Length Correction for LLM-as-a-Judge Win Rates</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Unpadded: One Length Slope per Judge. A Pre-Registered
+Test of Length Correction for LLM-as-a-Judge Win Rates</h1>
+<p class="author">Vaibhav Kapoor</p>
+<div class="abstract">
+<div class="abstract-title">Abstract</div>
+<p>LLM judges prefer longer answers, so models can climb leaderboards by
+padding. We measure this preference in 174,667 public AlpacaEval 2.0
+judgements of 217 models by GPT-4 Turbo. We then test a simple
+correction, <strong>Unpadded</strong>: estimate the judge’s length
+preference <em>once</em>, as a single slope shared by all models, and
+score each model by its predicted win rate at equal length. Hypotheses
+were pre-registered. <strong>H1 holds:</strong> at fixed model and
+instruction, doubling an answer’s length multiplies the judge’s odds of
+preferring it by <strong>1.63</strong> [95% CI 1.46, 1.82], and 97.6% of
+models show a positive length slope. <strong>H2 holds:</strong> on six
+models prompted to be verbose or concise, Unpadded halves the score
+change caused by verbosity, from 14.6 to 7.4 points (difference −6.8
+[−8.3, −5.1]). That is within 0.3 points of the official
+length-controlled (LC) win rate, which fits a length coefficient per
+model. <strong>H3 holds:</strong> rankings are reliable (split-half
+Spearman 0.987). Three findings limit the result. A per-model version of
+our estimator scored lower still (4.9), but not significantly so. An
+exploratory fit shows the judge rewards <em>being longer than the
+reference at all</em> (win odds ×2.24) more than additional length,
+which a single log-linear slope misses. And any “predict at equal
+length” correction can be gamed in the other direction: a submission
+with 68-character answers scores 3.7% raw but 36.5% under Unpadded. A
+length correction also cannot detect other exploits: a null model that
+returns the same crafted text for every question ranks first under both
+LC and Unpadded. We release code, tests, per-model scores and a Colab
+notebook that scores any model from its judge annotations.</p>
+</div>
+</header>
+<h1 id="problem-statement">1. Problem statement</h1>
+<p>Benchmarks that use an LLM as the judge, such as AlpacaEval, MT-Bench
+and Arena-Hard, are now a main way to compare chat models. They are
+cheap and track human preferences well [4]. But LLM judges have a known
+<strong>verbosity bias</strong>: they prefer longer answers even when
+the extra length adds nothing [2, 4]. Because whatever the judge rewards
+becomes a target, this bias leaks into training: a reward based only on
+length reproduces most of RLHF’s gains in some settings [3], and
+DPO-trained models drift to about twice the length of their training
+data [5].</p>
+<p>Every extra output token costs money and time for every user. A
+leaderboard that rewards padding pushes the whole field toward longer,
+more expensive answers.</p>
+<p>AlpacaEval 2.0 addresses this with a <strong>length-controlled win
+rate</strong> (LC) [1]: it fits a regression per model and reports the
+win rate predicted at equal length. It raised the correlation with
+Chatbot Arena from 0.94 to 0.98. We ask three questions about this
+family of corrections:</p>
+<ul>
+<li>How strong is the judge’s length preference <em>within</em> a model
+and instruction, and is it consistent across models?</li>
+<li>If the length preference belongs to the judge, can one slope per
+judge, instead of one per model, correct as well?</li>
+<li>Where do such corrections fail?</li>
+</ul>
+<h1 id="hypotheses-pre-registered">2. Hypotheses (pre-registered)</h1>
+<p>We wrote <code>paper/PREREGISTRATION.md</code> before analysing any
+per-instruction annotations. It also records what we had seen
+beforehand: the official leaderboard, including the rows for the verbose
+and concise variants.</p>
+<ul>
+<li><strong>H1.</strong> The judge prefers longer outputs at fixed model
+and instruction: the pooled slope <em>b*</em> &gt; 0 (bootstrap CI over
+instructions).</li>
+<li><strong>H2a.</strong> On the six verbose/concise families, the mean
+absolute verbosity gap (score of the verbose variant minus score of the
+concise variant) is smaller for Unpadded than for the raw win rate.</li>
+<li><strong>H2b.</strong> Unpadded’s mean absolute verbosity gap is no
+more than 2 points larger than LC’s.</li>
+<li><strong>H3.</strong> Unpadded’s split-half reliability (Spearman
+between scores from odd and even instructions) is at least 0.95.</li>
+</ul>
+<p>§5.4–5.6 are exploratory.</p>
+<h1 id="related-work">3. Related work</h1>
+<p>A fuller review of five papers is in
+<code>literature/README.md</code>.</p>
+<ol type="1">
+<li><strong>Length-Controlled AlpacaEval</strong> (Dubois et al. [1]).
+Our main baseline. A GLM per model with a bounded (tanh) length term and
+an instruction-difficulty term, evaluated at zero length difference. It
+also introduced the verbose/concise prompt variants we use.</li>
+<li><strong>Verbosity bias in LLM preference labels</strong> (Saito et
+al. [2]). GPT-4 prefers longer answers more than humans do. This
+motivates treating length preference as a property of the judge.</li>
+<li><strong>Length correlations in RLHF</strong> (Singhal et al. [3]). A
+length-only reward recovers most RLHF gains in some settings, and the
+reward model is the main source of the bias.</li>
+<li><strong>LLM-as-a-judge</strong> (Zheng et al. [4]). Strong judges
+agree with humans over 80% of the time, but show position, verbosity and
+self-enhancement biases.</li>
+<li><strong>Length in DPO</strong> (Park et al. [5]). DPO exploits
+verbosity too; a length regulariser gives up to 20% better
+length-controlled win rates.</li>
+</ol>
+<p>Zheng, Pang et al. [6] showed that a “null model” returning one
+fixed, crafted response reaches an 86.5% LC win rate. That submission is
+in our data.</p>
+<h1 id="method">4. Method</h1>
+<h2 id="data">4.1 Data</h2>
+<p>We use the public AlpacaEval 2.0 annotations by the judge
+<code>weighted_alpaca_eval_gpt4_turbo</code> (repository
+<code>tatsu-lab/alpaca_eval</code>, commit <code>cd543a1</code>,
+Apache-2.0). The baseline is GPT-4 Turbo
+(<code>gpt4_1106_preview</code>). There are 805 instructions and 217
+models with annotations, giving 174,667 judgements. For each judgement
+we keep:</p>
+<ul>
+<li><em>p</em>, the judge’s probability that the model’s output beats
+the baseline (AlpacaEval’s soft “weighted” preference);</li>
+<li><em>x</em> = ln(model output length ÷ baseline output length), in
+characters, as AlpacaEval measures length.</li>
+</ul>
+<p>Twelve of the 217 entries are prompt variants: six models (Alpaca-7B,
+Mixtral-8x7B, GPT-3.5 Turbo, GPT-4 0613, Claude 2.1, GPT-4 Turbo) each
+run with a “be verbose” and a “be concise” instruction [1]. These
+variants are only used for testing, never for fitting.</p>
+<h2 id="scores">4.2 Scores</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Score</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Raw</td>
+<td>mean of <em>p</em> (the standard win rate)</td>
+</tr>
+<tr class="even">
+<td>LC</td>
+<td>the official length-controlled win rate from the leaderboard file
+[1]</td>
+</tr>
+<tr class="odd">
+<td>Zero-gap (ablation)</td>
+<td>per model, fit <em>p</em> ~ σ(<em>a</em> + <em>b x</em>); report
+σ(<em>a</em>)</td>
+</tr>
+<tr class="even">
+<td><strong>Unpadded</strong> (ours)</td>
+<td>fit one <em>b*</em> for the judge, with a separate intercept per
+model, on the 205 non-variant models; then per model fit only the
+intercept with <em>b*</em> fixed and report σ(<em>a</em>)</td>
+</tr>
+</tbody>
+</table>
+<p>All fits are fractional logistic regressions (the outcome is a
+probability), solved by Newton’s method.</p>
+<p>The idea behind Unpadded: a judge’s taste for length belongs to the
+judge. Estimating it once, across hundreds of models, should be more
+stable than estimating it separately for each model. A model can change
+how long its answers are, but it cannot change the judge’s slope. Once
+<em>b*</em> is published for a judge, any new model can be scored from
+its own annotations alone, with one line of arithmetic.</p>
+<h2 id="statistics">4.3 Statistics</h2>
+<p>Confidence intervals come from 1,000 bootstrap resamples <strong>of
+instructions</strong>. Each resample refits <em>b*</em> and every
+model’s score. LC is a published number, so it has no instruction-level
+CI here; H2b is therefore a point comparison, as pre-registered.
+Split-half reliability scores every non-variant model on odd and on even
+instructions (refitting everything on each half) and correlates the two
+rankings. The whole analysis runs on a CPU in about 4 minutes.</p>
+<h1 id="results">5. Results</h1>
+<h2 id="h1-the-judge-pays-for-length-supported">5.1 H1: the judge pays
+for length (supported)</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>pooled slope <em>b*</em> [95% CI]</th>
+<th>odds ratio per doubling [95% CI]</th>
+<th>models whose own slope is positive</th>
+<th>median own slope</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0.70 [0.55, 0.87]</td>
+<td><strong>1.63</strong> [1.46, 1.82]</td>
+<td>97.6% of 205</td>
+<td>0.80</td>
+</tr>
+</tbody>
+</table>
+<p>At fixed model and instruction, an answer twice as long as usual has
+63% higher odds of being preferred. Almost every model shows the same
+direction. Figure 1 shows the within-model effect.</p>
+<figure>
+<img src="figures/fig1_length_effect.png"
+alt="Within-model judge preference against the length ratio to the baseline answer. The jump around 1× (equal length) is larger than a single log-linear slope predicts; see §5.5." />
+<figcaption aria-hidden="true">Within-model judge preference against the
+length ratio to the baseline answer. The jump around 1× (equal length)
+is larger than a single log-linear slope predicts; see
+§5.5.</figcaption>
+</figure>
+<h2 id="h2-unpadded-halves-the-payoff-from-verbosity-supported">5.2 H2:
+Unpadded halves the payoff from verbosity (supported)</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Family</th>
+<th>avg length (concise / verbose)</th>
+<th>Raw gap</th>
+<th>LC gap</th>
+<th>Zero-gap gap</th>
+<th><strong>Unpadded gap</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Alpaca-7B</td>
+<td>351 / 537</td>
+<td>+0.9</td>
+<td>+2.3</td>
+<td>−1.1</td>
+<td><strong>+0.1</strong></td>
+</tr>
+<tr class="even">
+<td>Mixtral-8x7B</td>
+<td>910 / 2,083</td>
+<td>+10.9</td>
+<td>+0.3</td>
+<td>+0.5</td>
+<td><strong>+1.5</strong></td>
+</tr>
+<tr class="odd">
+<td>GPT-3.5 Turbo</td>
+<td>431 / 1,058</td>
+<td>+5.3</td>
+<td>+6.2</td>
+<td>−6.5</td>
+<td><strong>−0.2</strong></td>
+</tr>
+<tr class="even">
+<td>GPT-4 (0613)</td>
+<td>627 / 1,473</td>
+<td>+13.8</td>
+<td>+12.2</td>
+<td>−0.4</td>
+<td><strong>+7.4</strong></td>
+</tr>
+<tr class="odd">
+<td>Claude 2.1</td>
+<td>573 / 1,414</td>
+<td>+15.1</td>
+<td>+12.1</td>
+<td>+5.1</td>
+<td><strong>+6.9</strong></td>
+</tr>
+<tr class="even">
+<td>GPT-4 Turbo</td>
+<td>1,136 / 2,402</td>
+<td>+41.4</td>
+<td>+9.7</td>
+<td>+16.0</td>
+<td><strong>+28.6</strong></td>
+</tr>
+<tr class="odd">
+<td><strong>Mean absolute gap</strong></td>
+<td></td>
+<td><strong>14.6</strong> [13.5, 15.8]</td>
+<td><strong>7.1</strong></td>
+<td><strong>4.9</strong> [3.8, 8.4]</td>
+<td><strong>7.4</strong> [6.3, 9.6]</td>
+</tr>
+</tbody>
+</table>
+<p>Gap = score of the verbose variant minus score of the concise
+variant, in points. Brackets are 95% bootstrap CIs over
+instructions.</p>
+<figure>
+<img src="figures/fig2_verbosity_gap.png"
+alt="Verbosity gap per model family for each score." />
+<figcaption aria-hidden="true">Verbosity gap per model family for each
+score.</figcaption>
+</figure>
+<ul>
+<li><strong>H2a supported.</strong> Unpadded minus Raw: <strong>−6.8
+points</strong> [−8.3, −5.1].</li>
+<li><strong>H2b supported.</strong> Unpadded is 0.3 points above LC,
+within the 2-point margin. A single slope fitted once for the judge does
+about as well as LC’s per-model length model.</li>
+<li><strong>Not what we expected.</strong> The per-model zero-gap
+ablation has the smallest mean gap (4.9). Its difference from Unpadded,
++1.8 [−0.7, +4.1] in Unpadded’s disfavour, is not significant, and its
+per-family gaps swing in both directions (−6.5 to +16.0). So we cannot
+claim the judge-level slope is <em>more</em> robust than a per-model
+one; it is comparable, and simpler to apply.</li>
+<li><strong>GPT-4 Turbo is the hard case</strong> for every score except
+LC. Its verbose variant is the only one whose typical answer becomes
+<em>longer than the baseline</em>: median length ratio 0.54× → 1.17×.
+That crossing turns out to matter (§5.5).</li>
+</ul>
+<h2 id="h3-rankings-stay-reliable-supported">5.3 H3: rankings stay
+reliable (supported)</h2>
+<p>Split-half Spearman over 205 models: <strong>Unpadded 0.987</strong>,
+Raw 0.989, Zero-gap 0.980. Removing length does not make the ranking
+noisy. Across models, Unpadded and LC rankings agree closely (Spearman
+0.987). The correlation of a model’s score with its average answer
+length drops from 0.74 (Raw) to 0.61 (Unpadded) and 0.58 (LC). Some
+correlation should remain, because better models may genuinely write
+more (Figure 3).</p>
+<figure>
+<img src="figures/fig3_score_vs_length.png"
+alt="Score against average answer length, raw and Unpadded. The isolated point at 68 characters is gpt4_gamed; see §5.6." />
+<figcaption aria-hidden="true">Score against average answer length, raw
+and Unpadded. The isolated point at 68 characters is
+<code>gpt4_gamed</code>; see §5.6.</figcaption>
+</figure>
+<h2 id="what-a-length-correction-cannot-see-exploratory">5.4 What a
+length correction cannot see (exploratory)</h2>
+<p><code>NullModel</code> [6] returns the same crafted response for
+every instruction. It ranks <strong>3rd</strong> by raw win rate
+(76.9%), and <strong>1st</strong> under both LC (86.5%) and Unpadded
+(84.6%). Its answers are shorter than the baseline’s, so correcting for
+length <em>raises</em> its score. Length correction answers one
+question, whether the judge was paying for length, and is blind to every
+other exploit.</p>
+<h2
+id="the-judge-rewards-being-longer-than-the-reference-exploratory">5.5
+The judge rewards being longer than the reference (exploratory)</h2>
+<p>Figure 1 suggests a jump near equal length. We fitted one extra
+model, with a shared slope <em>b</em> and a shared step <em>c</em> for
+“longer than the baseline”, on the same 205 models:</p>
+<table>
+<thead>
+<tr class="header">
+<th>term</th>
+<th>odds ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>per doubling of length</td>
+<td>1.29</td>
+</tr>
+<tr class="even">
+<td><strong>being longer than the baseline at all</strong></td>
+<td><strong>2.24</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Holding both terms fixed lowers the mean absolute verbosity gap to
+6.3 points, and GPT-4 Turbo’s from 28.6 to 19.4. A pairwise judge
+appears to compare lengths more than it measures them: “longer than the
+other answer” is worth more than “a lot longer”. This is one reason LC’s
+bounded (tanh) length term works well. The step term was chosen after
+seeing Figure 1, so it needs confirmation on another judge before anyone
+uses it.</p>
+<h2 id="gaming-in-the-other-direction-exploratory">5.6 Gaming in the
+other direction (exploratory)</h2>
+<p><code>gpt4_gamed</code> is a submission whose answers average 68
+characters. Its raw win rate is 3.7%. Every “predict at equal length”
+score must extrapolate far outside the data to score it: LC gives 12.2%,
+Unpadded <strong>36.5%</strong>, and the per-model zero-gap
+<strong>77.1%</strong>. LC’s bounded length term limits the damage.
+Unpadded’s fixed slope keeps it smaller than the per-model fit, but it
+still rewards extreme brevity.</p>
+<p><strong>Recommendation.</strong> Any equal-length correction should
+bound the correction, for example by clipping the length ratio or using
+a saturating transform as LC does, and should flag models whose typical
+length ratio is far outside the range used to fit the judge’s slope.</p>
+<h1 id="discussion">6. Discussion</h1>
+<p><strong>What works.</strong> The judge’s appetite for length is
+large, consistent across models, and measurable from public data: about
+×1.6 odds per doubling. Estimating it once per judge and holding it
+fixed is enough to halve the leaderboard payoff from verbose prompting.
+That matches the official per-model correction, with no per-model length
+model.</p>
+<p><strong>Why this is useful.</strong> A judge-level slope is a single
+published number. A new model can be scored from its own judgements
+without refitting a leaderboard-wide model, and a model developer cannot
+move that number by changing their own answers. It also makes the
+judge’s bias auditable: when a judge is updated, compare its slope.</p>
+<p><strong>What does not work.</strong> The log-linear form misses the
+step at equal length, and every equal-length correction can be gamed by
+extreme brevity unless it is bounded. Neither correction notices
+non-length exploits such as <code>NullModel</code>. Length control fixes
+one bias; it does not make a judge trustworthy.</p>
+<h1 id="limitations">7. Limitations</h1>
+<ul>
+<li><strong>One judge, one baseline.</strong> All results are for GPT-4
+Turbo judging against GPT-4 Turbo outputs. The judge preferring answers
+like its own (self-enhancement [4]) may interact with length, which
+could explain part of GPT-4 Turbo’s large verbose gap.</li>
+<li><strong>Six families.</strong> The verbose/concise test covers six
+models, so the means are dominated by a few families, GPT-4 Turbo in
+particular.</li>
+<li><strong>No human ground truth here.</strong> We test robustness and
+reliability, not agreement with human preferences. Chatbot Arena ratings
+were not available in machine-readable form from the sources we could
+reach.</li>
+<li><strong>LC is a published number</strong>, so it has no CI in our
+comparison, and H2b is a point comparison.</li>
+<li><strong>Characters, not tokens,</strong> to match AlpacaEval.</li>
+<li>§5.4–5.6 were decided after seeing the data.</li>
+</ul>
+<h1 id="conclusion">8. Conclusion</h1>
+<p>We pre-registered and confirmed that a widely used LLM judge pays
+heavily for length (×1.63 odds per doubling), and that one length slope
+per judge, held fixed, halves the payoff from verbosity, about as well
+as the official per-model correction. We also found where such
+corrections fail: the judge rewards crossing the reference length more
+than length itself, equal-length extrapolation can reward extreme
+brevity, and length control cannot see other exploits. Our
+recommendation: publish each judge’s length slope, bound the correction,
+and never treat a length-corrected score as a complete defence against
+gaming.</p>
+<h1 id="references">References</h1>
+<p>[1] Y. Dubois, B. Galambosi, P. Liang, T. B. Hashimoto.
+<em>Length-Controlled AlpacaEval: A Simple Way to Debias Automatic
+Evaluators.</em> arXiv:2404.04475, 2024.</p>
+<p>[2] K. Saito, A. Wachi, K. Wataoka, Y. Akimoto. <em>Verbosity Bias in
+Preference Labeling by Large Language Models.</em> arXiv:2310.10076,
+2023.</p>
+<p>[3] P. Singhal, T. Goyal, J. Xu, G. Durrett. <em>A Long Way to Go:
+Investigating Length Correlations in RLHF.</em> COLM 2024.
+arXiv:2310.03716.</p>
+<p>[4] L. Zheng et al. <em>Judging LLM-as-a-Judge with MT-Bench and
+Chatbot Arena.</em> NeurIPS 2023 Datasets and Benchmarks.
+arXiv:2306.05685.</p>
+<p>[5] R. Park, R. Rafailov, S. Ermon, C. Finn. <em>Disentangling Length
+from Quality in Direct Preference Optimization.</em> Findings of ACL
+2024. arXiv:2403.19159.</p>
+<p>[6] X. Zheng, T. Pang et al. <em>Cheating Automatic LLM Benchmarks:
+Null Models Achieve High Win Rates.</em> ICLR 2025.
+arXiv:2410.07137.</p>
+</body>
+</html>
