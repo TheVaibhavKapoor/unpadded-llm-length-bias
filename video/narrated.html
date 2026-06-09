@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  :root { --ink:#0F0C1E; --violet:#6D4AFF; --violet2:#9B85FF; --lime:#B6E33B; --coral:#FF6B6B; --muted:#8E8AA6; --line:#26213F; --card:#17132B; }
+  html,body { margin:0; width:1920px; height:1080px; overflow:hidden; background:var(--ink); }
+  body { font-family: Inter, sans-serif; color:#fff; }
+  .layer { position:absolute; inset:0; display:none; }
+  .mono { font-family: "JetBrains Mono", monospace; }
+  .center { position:absolute; left:0; right:0; text-align:center; }
+  .hl { color:var(--lime); }
+  .vi { color:var(--violet2); }
+  .bad { color:var(--coral); }
+  .glow { position:absolute; width:1500px; height:1500px; left:210px; top:-260px; border-radius:50%;
+          background:radial-gradient(circle, rgba(109,74,255,0.16), rgba(15,12,30,0) 60%); }
+  .kicker { position:absolute; left:120px; top:70px; font-size:26px; letter-spacing:6px; font-weight:700; color:var(--lime); }
+  .kicker span { color:var(--muted); font-weight:500; }
+  .h1 { font-size:72px; font-weight:800; letter-spacing:-2px; }
+  .cap { font-size:32px; color:var(--muted); }
+  .sub { position:absolute; left:160px; right:160px; bottom:52px; text-align:center; font-size:34px; line-height:46px;
+         color:#E8E6F2; font-weight:500; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+  .card { position:absolute; border-radius:24px; background:var(--card); border:2px solid #322B55; box-sizing:border-box; }
+  .lines div { height:16px; border-radius:8px; margin:14px 0; background:#3A3366; }
+  .bar { position:absolute; border-radius:12px; }
+  .bval { position:absolute; font-size:40px; font-weight:800; }
+  .blab { position:absolute; font-size:28px; color:var(--muted); }
+  .pill { display:inline-block; padding:10px 26px; border-radius:30px; border:2px solid var(--lime); color:var(--lime); font-size:28px; font-weight:700; letter-spacing:1px; }
+  .dot { position:absolute; width:22px; height:22px; border-radius:50%; background:var(--violet2); margin:-11px 0 0 -11px; }
+</style></head>
+<body>
+<div class="glow"></div>
+
+<!-- ============ 1. PROBLEM ============ -->
+<div class="layer" id="problem">
+  <div class="kicker">01 &nbsp;THE PROBLEM</div>
+  <div id="p_a">
+    <div class="center cap" style="top:170px">Illustration · an AI judge compares two answers to the same question</div>
+    <div class="card" id="p_short" style="left:300px;top:300px;width:520px;height:200px;padding:34px 40px">
+      <div class="cap" style="font-size:24px">answer A</div><div class="lines"><div style="width:90%"></div><div style="width:60%"></div></div></div>
+    <div class="card" id="p_long" style="left:1100px;top:300px;width:520px;height:420px;padding:34px 40px">
+      <div class="cap" style="font-size:24px">answer B</div><div class="lines"><div style="width:95%"></div><div style="width:88%"></div><div style="width:92%"></div><div style="width:70%"></div><div style="width:94%"></div><div style="width:85%"></div><div style="width:90%"></div><div style="width:50%"></div></div></div>
+    <div id="p_win" style="position:absolute;left:1540px;top:262px;width:84px;height:84px;border-radius:50%;background:var(--lime);color:var(--ink);font-size:52px;font-weight:900;display:flex;align-items:center;justify-content:center">✓</div>
+    <div class="center h1" id="p_like" style="top:800px;font-size:60px">Judges like <span class="hl">long answers</span>.</div>
+  </div>
+  <div id="p_b">
+    <div class="center cap" style="top:160px">Claude 2.1 · AlpacaEval 2.0 · same 805 questions · win rate vs GPT-4 Turbo</div>
+    <div class="bar" id="pb0" style="left:560px;width:300px;background:#3A3366"></div>
+    <div class="bar" id="pb1" style="left:1060px;width:300px;background:var(--violet)"></div>
+    <div class="bval" id="pv0" style="left:560px;width:300px;text-align:center">9.2%</div>
+    <div class="bval" id="pv1" style="left:1060px;width:300px;text-align:center">24.4%</div>
+    <div class="blab" style="left:510px;width:400px;text-align:center;top:780px">told: <b style="color:#fff">be concise</b><br><span style="font-size:24px">573 characters</span></div>
+    <div class="blab" style="left:1010px;width:400px;text-align:center;top:780px">told: <b style="color:#fff">be verbose</b><br><span style="font-size:24px">1,414 characters</span></div>
+    <div class="center h1" id="p_same" style="top:880px;font-size:52px;display:none"></div>
+  </div>
+</div>
+
+<!-- ============ 2. CONTEXT ============ -->
+<div class="layer" id="context">
+  <div class="kicker">02 &nbsp;THE CONTEXT</div>
+  <div id="c_a">
+    <div class="center" style="top:300px"><span class="h1 hl" id="c_n1" style="font-size:150px">174,667</span></div>
+    <div class="center" id="c_l1" style="top:500px;font-size:46px;font-weight:600">public judgements · <span class="vi">217 models</span> · 805 questions</div>
+    <div class="center cap" id="c_l2" style="top:590px">judge: GPT-4 Turbo · AlpacaEval 2.0</div>
+  </div>
+  <div id="c_b">
+    <div class="center cap" style="top:150px">Same model, same question: judge preference vs that model's own average</div>
+    <div id="plot" style="position:absolute;left:260px;top:240px;width:1000px;height:520px"></div>
+    <div id="c_big" style="position:absolute;left:1330px;top:330px;width:500px">
+      <div class="h1 hl" style="font-size:120px">×1.63</div>
+      <div style="font-size:38px;font-weight:600;margin-top:6px">odds of winning<br>per doubling of length</div>
+      <div class="cap" style="font-size:26px;margin-top:12px">95% CI 1.46 – 1.82</div></div>
+    <div id="c_98" style="position:absolute;left:1330px;top:690px;width:520px;font-size:40px;font-weight:700"><span class="vi">97.6%</span> of models<br><span style="font-weight:500;color:#cfcbe0;font-size:32px">show the same pull</span></div>
+  </div>
+</div>
+
+<!-- ============ 3. SOLUTION ============ -->
+<div class="layer" id="solution">
+  <div class="kicker">03 &nbsp;THE IDEA <span>· UNPADDED</span></div>
+  <div id="s_a">
+    <div class="center h1" id="s_t1" style="top:300px;font-size:68px">The taste for length belongs to <span class="hl">the judge</span>,</div>
+    <div class="center h1" id="s_t2" style="top:400px;font-size:68px;color:#cfcbe0">not to the model.</div>
+    <div class="center" id="s_pre" style="top:560px"><span class="pill">HYPOTHESES WRITTEN DOWN BEFORE THE ANALYSIS</span></div>
+  </div>
+  <div id="s_b">
+    <div class="center cap" style="top:150px">Illustration · measure the slope once per judge, then score every model at equal length</div>
+    <div id="s_ref" style="position:absolute;left:1060px;top:250px;width:0;height:560px;border-left:4px dashed #fff"></div>
+    <div class="cap" id="s_reflab" style="position:absolute;left:1080px;top:230px;font-size:26px">reference length</div>
+    <div id="srows"></div>
+  </div>
+  <div id="s_c">
+    <div id="logo" style="position:absolute;left:50%;top:330px;transform:translateX(-50%)">
+      <svg width="900" height="200" viewBox="0 0 720 160">
+        <rect x="8" y="8" width="144" height="144" rx="36" fill="#17132B" stroke="#322B55" stroke-width="3"/>
+        <rect x="30" y="44" width="78" height="12" rx="6" fill="#B6E33B"/><rect x="30" y="68" width="62" height="12" rx="6" fill="#B6E33B"/>
+        <rect x="30" y="92" width="72" height="12" rx="6" fill="#B6E33B"/>
+        <g id="lpad"><rect x="112" y="44" width="22" height="12" rx="6" fill="#6D4AFF" opacity="0.45"/><rect x="96" y="68" width="38" height="12" rx="6" fill="#6D4AFF" opacity="0.45"/>
+        <rect x="106" y="92" width="28" height="12" rx="6" fill="#6D4AFF" opacity="0.45"/><rect x="30" y="116" width="104" height="12" rx="6" fill="#6D4AFF" opacity="0.25"/></g>
+        <line id="lcut" x1="110" y1="34" x2="110" y2="138" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
+        <text x="182" y="112" font-family="Inter" font-size="86" font-weight="800" fill="#fff" letter-spacing="-2">Unpadded</text></svg>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 4. RESULTS ============ -->
+<div class="layer" id="results">
+  <div class="kicker">04 &nbsp;THE RESULTS</div>
+  <div id="r_a">
+    <div class="center h1" id="r_works" style="top:150px;font-size:80px">It <span class="hl">works</span>.</div>
+    <div class="center cap" style="top:265px">Score change from "be verbose" vs "be concise" · mean of 6 models · points</div>
+    <div id="rbars"></div>
+  </div>
+  <div id="r_b">
+    <div class="center bad" style="top:170px;font-size:40px;font-weight:700;letter-spacing:2px">NOT A COMPLETE FIX</div>
+    <div class="card" id="r_g" style="left:260px;top:300px;width:640px;height:420px;padding:44px">
+      <div class="mono" style="font-size:30px;color:#cfcbe0">gpt4_gamed</div>
+      <div class="cap" style="font-size:26px;margin-top:8px">answers only 68 characters long</div>
+      <div style="font-size:44px;font-weight:800;margin-top:50px">raw <span style="color:#cfcbe0">3.7%</span></div>
+      <div style="font-size:44px;font-weight:800;margin-top:16px">Unpadded <span class="bad">36.5%</span></div></div>
+    <div class="card" id="r_n" style="left:1020px;top:300px;width:640px;height:420px;padding:44px">
+      <div class="mono" style="font-size:30px;color:#cfcbe0">NullModel</div>
+      <div class="cap" style="font-size:26px;margin-top:8px">the same crafted answer to every question</div>
+      <div style="font-size:120px;font-weight:900;margin-top:30px" class="bad">#1</div>
+      <div class="cap" style="font-size:26px">under both length corrections</div></div>
+  </div>
+</div>
+
+<!-- ============ 5. OUTRO ============ -->
+<div class="layer" id="outro">
+  <div id="o_a">
+    <div class="center h1" id="o_b1" style="top:330px;font-size:90px"><span class="hl">Bound</span> the correction.</div>
+    <div class="center" id="o_b2" style="top:490px;font-size:44px;font-weight:600;color:#cfcbe0">Length control is not a full defence.</div>
+  </div>
+  <div id="o_b">
+    <div id="logo2" style="position:absolute;left:50%;top:250px;transform:translateX(-50%)">
+      <svg width="900" height="200" viewBox="0 0 720 160">
+        <rect x="8" y="8" width="144" height="144" rx="36" fill="#17132B" stroke="#322B55" stroke-width="3"/>
+        <rect x="30" y="44" width="78" height="12" rx="6" fill="#B6E33B"/><rect x="30" y="68" width="62" height="12" rx="6" fill="#B6E33B"/>
+        <rect x="30" y="92" width="72" height="12" rx="6" fill="#B6E33B"/>
+        <rect x="112" y="44" width="22" height="12" rx="6" fill="#6D4AFF" opacity="0.45"/><rect x="96" y="68" width="38" height="12" rx="6" fill="#6D4AFF" opacity="0.45"/>
+        <rect x="106" y="92" width="28" height="12" rx="6" fill="#6D4AFF" opacity="0.45"/><rect x="30" y="116" width="104" height="12" rx="6" fill="#6D4AFF" opacity="0.25"/>
+        <line x1="110" y1="34" x2="110" y2="138" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
+        <text x="182" y="112" font-family="Inter" font-size="86" font-weight="800" fill="#fff" letter-spacing="-2">Unpadded</text></svg>
+    </div>
+    <div class="center" id="o_tag" style="top:520px;font-size:44px;font-weight:600">One length slope per judge.</div>
+    <div class="center" id="o_pc" style="top:620px;font-size:36px;color:var(--muted)">Paper · code · Colab. Open source.</div>
+    <div class="center mono" id="o_url" style="top:700px;font-size:38px;color:var(--lime)">github.com/TheVaibhavKapoor/unpadded-llm-length-bias</div>
+  </div>
+</div>
+
+<div class="sub" id="sub"></div>
+
+<script>
+const TL = /*TIMELINE*/null;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>{x=clamp(x);return 1-Math.pow(1-x,3);};
+const fi=(t,a,d=0.45)=>ease((t-a)/d);
+const $=id=>document.getElementById(id);
+function set(el,o,dy=0){if(el.dataset.base===undefined)el.dataset.base=el.style.transform||"";el.style.opacity=o;el.style.transform=`${el.dataset.base} translateY(${dy}px)`;}
+function rise(el,t,a,d=0.45){const e=fi(t,a,d);set(el,e,26*(1-e));return e;}
+function group(el,t,a,b){const on=t>=a&&t<b;el.style.display=on?"block":"none";if(on)el.style.opacity=Math.min(fi(t,a,0.3),clamp((b-t)/0.3));return on;}
+
+// ---------- real data (results/results.json; binned as in paper Figure 1) ----------
+const BINS=[[0.26,-4.6],[0.33,-4.4],[0.42,-5.6],[0.54,-6.6],[0.69,-5.5],[0.88,-1.0],[1.11,7.7],[1.43,12.7],[1.84,14.5],[2.37,15.3],[3.05,17.4],[3.93,13.8]];
+const GAP=[["Raw win rate",14.6,"#4A4370"],["Official length-controlled",7.1,"#3D6FB6"],["Unpadded",7.4,"#6D4AFF"]];
+// illustration rows for the solution scene: [label, answer length as a share of the bar area]
+const SROWS=[["model A",0.82],["model B",0.47],["model C",1.0]];
+
+// ---------- static DOM ----------
+const PW=1000, PH=520, LX=v=>PW*(Math.log(v)-Math.log(0.22))/(Math.log(4.6)-Math.log(0.22)), LY=v=>PH*(1-(v+10)/30);
+let pl=`<div style="position:absolute;left:0;top:${LY(0)}px;width:${PW}px;height:2px;background:#3A3366"></div>`;
+pl+=`<div style="position:absolute;left:${LX(1)}px;top:0;height:${PH}px;border-left:2px dashed #5A537F"></div>`;
+[0.25,0.5,1,2,4].forEach(v=>{pl+=`<div class="cap" style="position:absolute;left:${LX(v)-40}px;width:80px;text-align:center;top:${PH+16}px;font-size:24px">${v}×</div>`;});
+pl+=`<div class="cap" style="position:absolute;left:0;width:${PW}px;text-align:center;top:${PH+56}px;font-size:24px">answer length ÷ reference answer length</div>`;
+[-5,0,5,10,15].forEach(v=>{pl+=`<div class="cap" style="position:absolute;left:-70px;width:56px;text-align:right;top:${LY(v)-14}px;font-size:22px">${v>0?"+":""}${v}</div>`;});
+BINS.forEach(([x,y],i)=>{pl+=`<div class="dot" id="bd${i}" style="left:${LX(x)}px;top:${LY(y)}px"></div>`;});
+$("plot").innerHTML=pl;
+let sr=""; SROWS.forEach(([n,f],i)=>{const y=330+i*160;
+  sr+=`<div class="blab" style="left:260px;top:${y+8}px;width:160px">${n}</div>`;
+  sr+=`<div class="bar" id="sl${i}" style="left:440px;top:${y}px;height:60px;width:${1100*f}px;background:#B6E33B"></div>`;
+  sr+=`<div class="bar" id="sp${i}" style="left:${440+1100*f}px;top:${y}px;height:60px;width:0;background:#6D4AFF;opacity:0.5"></div>`;});
+$("srows").innerHTML=sr;
+let rb=""; GAP.forEach(([n,v,c],i)=>{const y=380+i*150;
+  rb+=`<div class="blab" style="left:200px;top:${y+16}px;width:480px;text-align:right;color:#cfcbe0;font-size:32px">${n}</div>`;
+  rb+=`<div class="bar" id="rb${i}" style="left:720px;top:${y}px;height:80px;background:${c}"></div>`;
+  rb+=`<div class="bval" id="rv${i}" style="top:${y+14}px">${v.toFixed(1)}</div>`;});
+$("rbars").innerHTML=rb;
+
+window.DURATION = TL.duration;
+window.renderAt=function(t){
+  const S={}; TL.scenes.forEach(s=>S[s.id]=s);
+  for(const s of TL.scenes){ const el=$(s.id); const on=t>=s.start&&t<s.end; el.style.display=on?"block":"none";
+    if(on) el.style.opacity = s.id==="outro" ? fi(t,s.start,0.4) : Math.min(fi(t,s.start,0.35), clamp((s.end-t)/0.35)); }
+  const sub=TL.subs.find(x=>t>=x.t0-0.15&&t<x.t1+0.25); $("sub").textContent=sub?sub.text:"";
+  $("sub").style.opacity=sub?Math.min(fi(t,sub.t0-0.15,0.15),clamp((sub.t1+0.25-t)/0.15)):0;
+
+  // ---- 1. problem
+  let s=S.problem, q=s.cues;
+  if(group($("p_a"),t,s.start,q[1])){ rise($("p_short"),t,q[0]+0.4); rise($("p_long"),t,q[0]+1.0);
+    const w=fi(t,q[0]+4.0,0.35); $("p_win").style.opacity=w; $("p_win").style.transform=`scale(${0.6+0.4*w})`; rise($("p_like"),t,q[0]+4.6); }
+  if(group($("p_b"),t,q[1],s.end)){
+    [[0,9.2,q[1]+3.2],[1,24.4,q[1]+5.2]].forEach(([i,v,at])=>{ const g=ease((t-at)/0.9); const H=v*18*g;
+      $("pb"+i).style.height=H+"px"; $("pb"+i).style.top=(760-H)+"px"; $("pv"+i).style.top=(760-H-58)+"px"; $("pv"+i).style.opacity=g; });
+    const ps=$("p_same"); ps.style.display="block"; ps.innerHTML=`Same model. <span class="hl">+15 points.</span>`; rise(ps,t,q[2]+0.1); }
+  // ---- 2. context
+  s=S.context; q=s.cues;
+  if(group($("c_a"),t,s.start,q[1])){ const u=fi(t,q[0]+0.2,2.2); $("c_n1").textContent=Math.round(174667*u).toLocaleString("en-US");
+    rise($("c_l1"),t,q[0]+1.6); rise($("c_l2"),t,q[0]+2.6); }
+  if(group($("c_b"),t,q[1],s.end)){ BINS.forEach((b,i)=>{ const o=fi(t,q[1]+0.6+i*0.22,0.25); const d=$("bd"+i); d.style.opacity=o; d.style.transform=`scale(${0.4+0.6*o})`;
+      d.style.background=b[0]>1?"#B6E33B":"#9B85FF"; });
+    rise($("c_big"),t,q[1]+3.6); rise($("c_98"),t,q[2]+0.2); }
+  // ---- 3. solution
+  s=S.solution; q=s.cues;
+  if(group($("s_a"),t,s.start,q[1])){ rise($("s_t1"),t,q[0]+0.2); rise($("s_t2"),t,q[0]+3.2); rise($("s_pre"),t,q[0]+0.8); }
+  if(group($("s_b"),t,q[1],q[2])){ const ref=1060-440;
+    $("s_ref").style.opacity=fi(t,q[1]+2.4,0.4); $("s_reflab").style.opacity=fi(t,q[1]+2.4,0.4);
+    SROWS.forEach(([n,f],i)=>{ const full=1100*f; const g=fi(t,q[1]+0.3+i*0.3,0.6); const cut=fi(t,q[1]+3.6+i*0.25,0.8);
+      const target=ref; const w=full+(target-full)*cut; const l=$("sl"+i); l.style.width=(w*g)+"px";
+      const p=$("sp"+i); p.style.left=(440+w*g)+"px"; p.style.width=(Math.max(0,full-w)*g)+"px"; }); }
+  if(group($("s_c"),t,q[2],s.end)){ const u=t-q[2]; $("logo").style.opacity=fi(u,0.0,0.4); $("lpad").setAttribute("opacity",1-0.7*fi(u,0.8,0.6));
+    $("lcut").setAttribute("opacity",fi(u,0.3,0.3)); }
+  // ---- 4. results
+  s=S.results; q=s.cues;
+  if(group($("r_a"),t,s.start,q[1])){ rise($("r_works"),t,q[0]+0.1);
+    GAP.forEach(([n,v,c],i)=>{ const g=ease((t-q[0]-1.4-i*0.6)/0.9); const W=v*60*g; $("rb"+i).style.width=W+"px"; $("rv"+i).style.left=(740+W)+"px"; $("rv"+i).style.opacity=g; }); }
+  if(group($("r_b"),t,q[1],s.end)){ rise($("r_g"),t,q[1]+0.6); rise($("r_n"),t,q[2]+0.2); $("r_n").style.opacity=Math.min($("r_n").style.opacity, 1); }
+  // ---- 5. outro
+  s=S.outro; q=s.cues;
+  if(group($("o_a"),t,s.start,q[1])){ rise($("o_b1"),t,q[0]+0.1); rise($("o_b2"),t,q[0]+1.8); }
+  if(t>=q[1]){ $("o_b").style.display="block"; const u=t-q[1]; const l=fi(u,0.0,0.5); $("logo2").style.opacity=l;
+    $("logo2").style.transform=`translateX(-50%) scale(${0.94+0.06*l})`;
+    rise($("o_tag"),t,q[1]+0.8); rise($("o_pc"),t,q[1]+2.8); rise($("o_url"),t,q[1]+3.2); } else $("o_b").style.display="none";
+};
+renderAt(0);
+</script>
+</body></html>
