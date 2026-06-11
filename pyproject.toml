@@ -1,0 +1,15 @@
+[project]
+name = "unpadded-llm-length-bias"
+version = "0.1.0"
+description = "Measure LLM-as-a-judge length bias and score models at equal length with one slope per judge."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = ["numpy>=2.0"]
+keywords = ["llm", "llm-as-a-judge", "length-bias", "verbosity-bias", "alpacaeval", "evaluation", "benchmarks", "rlhf"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "matplotlib>=3.8"]
+
+[tool.setuptools]
+packages = ["unpadded"]

@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Unpadded: One Length Slope per Judge. A Pre-Registered Test of Length Correction for LLM-as-a-Judge Win Rates"
+authors:
+  - family-names: Kapoor
+    given-names: Vaibhav
+year: 2026
+url: "https://github.com/TheVaibhavKapoor/unpadded-llm-length-bias"
+license: MIT
