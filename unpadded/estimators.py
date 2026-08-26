@@ -76,3 +76,28 @@ def unpadded(p, x, b, w=None):
     """Win rate at equal length with the judge-level slope b held fixed."""
     w = np.ones_like(p) if w is None else w
     return 100 * sig(_intercept(p, w, b * x))
+
+
+def judge_slope_2way(model, item, p, x, w=None, iters=200):
+    """Robustness fit p ~ sigmoid(a_model + c_instruction + b x): model and instruction fixed effects.
+
+    Same alternating exact 1-D Newton scheme as `judge_slope`. Returns b.
+    """
+    w = np.ones_like(p) if w is None else w
+    a, c, b = np.zeros(int(model.max()) + 1), np.zeros(int(item.max()) + 1), 0.0
+    gm = [np.flatnonzero(model == k) for k in range(len(a))]
+    gi = [np.flatnonzero(item == k) for k in range(len(c))]
+    for _ in range(iters):
+        for k, g in enumerate(gm):
+            if len(g):
+                a[k] = _intercept(p[g], w[g], c[item[g]] + b * x[g], a[k], iters=10)
+        for k, g in enumerate(gi):
+            if len(g):
+                c[k] = _intercept(p[g], w[g], a[model[g]] + b * x[g], c[k], iters=10)
+        c -= c.mean()
+        mu = sig(a[model] + c[item] + b * x)
+        step = np.sum(w * (p - mu) * x) / (np.sum(w * mu * (1 - mu) * x * x) + 1e-12)
+        b += step
+        if abs(step) < 1e-8:
+            break
+    return b
