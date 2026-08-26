@@ -38,10 +38,10 @@ We pre-registered three hypotheses ([pre-registration](paper/PREREGISTRATION.md)
 | Split-half ranking reliability (205 models) | 0.989 | – | **0.987** |
 | Correlation of score with answer length | 0.74 | 0.58 | 0.61 |
 
-* ✅ **H1: the judge pays for length.** At fixed model and instruction, doubling an answer's length multiplies the odds of winning by **1.63** [1.46, 1.82]. 97.6% of models show it.
-* ✅ **H2: one slope per judge halves the payoff from padding** (−6.8 pts [−8.3, −5.1] vs raw), within 0.3 pts of the official per-model correction.
+* ✅ **H1: the judge pays for length.** Within a model, an answer twice as long has **1.63×** the odds of winning [1.46, 1.82] (1.61× with instruction effects too). 97.6% of models have a positive slope estimate. This is an association: longer answers may also be better.
+* ✅ **H2: one slope per judge halves the payoff from padding** (−7.1 pts vs raw, 95% CI about [−9, −5]), within 0.3 pts of the official per-model correction on average. That last comparison depends on GPT-4 Turbo's family.
 * ✅ **H3: rankings stay reliable** (split-half Spearman 0.987).
-* ⚠️ A per-model version scored lower still (4.9 pts), not significantly. We don't claim ours is *more* robust, only as good and simpler to apply.
+* ⚠️ A per-model version scored lower still (4.9 pts); whether the 2.5-pt difference is real depends on the bootstrap interval used. We don't claim ours is more robust, only simpler to apply.
 * 🔍 **Exploratory:** the judge rewards *being longer than the reference at all* (odds ×2.24) more than extra length.
 * 🔍 **Exploratory:** equal-length corrections can be gamed *the other way*: 68-character answers score 3.7% raw but 36.5% under Unpadded and 77% per-model. Bound the correction.
 * 🔍 **Exploratory:** length control can't see other exploits. A null model that returns the same crafted text every time ranks **#1** under both corrections.
@@ -65,7 +65,7 @@ score_annotations(path, clip=1.39)   # bound the correction to 4x shorter/longer
 
 Or from your own judge data: `unpadded.estimators.judge_slope(model_ids, p, x)` fits the slope for any pairwise judge.
 
-## Reproduce every number (CPU, ~4 minutes)
+## Reproduce every number (CPU, ~6 minutes)
 
 ```bash
 git clone https://github.com/TheVaibhavKapoor/unpadded-llm-length-bias
