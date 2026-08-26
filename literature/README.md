@@ -8,7 +8,7 @@ Figures marked **(unverified)** come from secondary sources or could not be chec
 
 ## 1. Length-Controlled AlpacaEval: A Simple Way to Debias Automatic Evaluators
 
-**Citation.** Yann Dubois, Balázs Galambosi, Percy Liang, Tatsunori B. Hashimoto. arXiv:2404.04475, 2024. https://arxiv.org/abs/2404.04475
+**Citation.** Yann Dubois, Balázs Galambosi, Percy Liang, Tatsunori B. Hashimoto. COLM 2024. arXiv:2404.04475. https://arxiv.org/abs/2404.04475
 
 **Summary.** AlpacaEval's win rate rewards longer answers. The authors fit a generalised linear model that predicts the judge's preference from the model's identity, the length difference between the two outputs and an instruction-difficulty term, then report the win rate predicted at *zero* length difference. This "length-controlled" (LC) win rate became the official AlpacaEval 2.0 metric.
 
@@ -85,6 +85,9 @@ Figures marked **(unverified)** come from secondary sources or could not be chec
 ## Other related work (briefly)
 
 - **Zheng, Pang et al., "Cheating Automatic LLM Benchmarks: Null Models Achieve High Win Rates"** (arXiv:2410.07137; ICLR 2025). A model that always returns the same crafted response reached an **86.5% LC win rate** on AlpacaEval 2.0. That submission (`NullModel`) is in our data, and is a reminder that length is not the only exploit.
+- **Chatbot Arena style control** (LMSYS blog, 28 Aug 2024). Adds length and markdown features as covariates in the Bradley–Terry model: the Arena counterpart of LC.
+- **Hu et al., "Explaining Length Bias in LLM-Based Preference Evaluations"** (arXiv:2407.01085; Findings of EMNLP 2025). Separates desirable information content from pure length, and proposes AdapAlpaca, which compares answers within matched length intervals.
+- **ODIN** (Chen et al., ICML 2024). A reward model with separate length and quality heads, which removes length bias on the training side.
 - **Our earlier projects, Enough and Anchor** (github.com/TheVaibhavKapoor), on overthinking and underthinking in reasoning models: the token-cost side of the same "longer is not better" theme.
 
 ## Gap we address
