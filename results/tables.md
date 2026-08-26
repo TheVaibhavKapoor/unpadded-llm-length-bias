@@ -16,11 +16,24 @@
 | GPT-4 Turbo | 1136 / 2402 | 22.9 → 64.3 (**+41.4**) | 41.9 → 51.6 (**+9.7**) | 43.4 → 59.4 (**+16.0**) | 32.3 → 60.9 (**+28.6**) |
 | **mean absolute gap** | | **14.6** | **7.1** | **4.9** | **7.4** |
 
-| Comparison of mean absolute gap | estimate [95% CI] |
-|---|---|
-| Unpadded − Raw | -6.79 [-8.32, -5.14] |
-| Unpadded − Zero-gap | +1.78 [-0.72, +4.11] |
-| Unpadded − LC (point only) | +0.30 |
+| Comparison of mean absolute gap | point estimate | percentile 95% CI | basic 95% CI |
+|---|---|---|---|
+| Unpadded − Raw | -7.15 | [-8.32, -5.14] | [-9.15, -5.97] |
+| Unpadded − Zero-gap | +2.49 | [-0.72, +4.11] | [+0.88, +5.71] |
+| Unpadded − LC (point only) | +0.30 | – | – |
+
+| Left-out family | Unpadded − Raw | Unpadded − LC |
+|---|---|---|
+| Alpaca-7B | -8.41 | +0.81 |
+| Mixtral-8x7B | -6.70 | +0.11 |
+| GPT-3.5 Turbo | -7.54 | +1.57 |
+| GPT-4 (0613) | -7.28 | +1.33 |
+| Claude 2.1 | -6.94 | +1.39 |
+| GPT-4 Turbo | -6.02 | -3.43 |
+
+| Mean *signed* gap | Raw | LC | Zero-gap | Unpadded |
+|---|---|---|---|---|
+| points | +14.6 | +7.1 | +2.3 | +7.4 |
 
 ## Table 3. H3: split-half reliability (Spearman, odd vs even instructions, 205 models)
 

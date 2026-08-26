@@ -107,10 +107,15 @@ def main():
         L.append(f"| {SHORT[f['family']]} | {f['concise']['avg_length']:.0f} / {f['verbose']['avg_length']:.0f} | " + " | ".join(cell(k) for k in keys) + " |")
     mg = H2["mean_abs_gap"]
     L.append(f"| **mean absolute gap** | | **{mg['RAW']:.1f}** | **{mg['LC']:.1f}** | **{mg['ZG']:.1f}** | **{mg['UNPADDED']:.1f}** |")
-    L += ["\n| Comparison of mean absolute gap | estimate [95% CI] |", "|---|---|",
-          f"| Unpadded − Raw | {H2['unpadded_minus_raw'][0]:+.2f} [{H2['unpadded_minus_raw'][1]:+.2f}, {H2['unpadded_minus_raw'][2]:+.2f}] |",
-          f"| Unpadded − Zero-gap | {H2['unpadded_minus_zg'][0]:+.2f} [{H2['unpadded_minus_zg'][1]:+.2f}, {H2['unpadded_minus_zg'][2]:+.2f}] |",
-          f"| Unpadded − LC (point only) | {mg['UNPADDED'] - mg['LC']:+.2f} |",
+    rb, zb = H2["unpadded_minus_raw_basic_ci"], H2["unpadded_minus_zg_basic_ci"]
+    L += ["\n| Comparison of mean absolute gap | point estimate | percentile 95% CI | basic 95% CI |", "|---|---|---|---|",
+          f"| Unpadded − Raw | {H2['unpadded_minus_raw'][0]:+.2f} | [{H2['unpadded_minus_raw'][1]:+.2f}, {H2['unpadded_minus_raw'][2]:+.2f}] | [{rb[0]:+.2f}, {rb[1]:+.2f}] |",
+          f"| Unpadded − Zero-gap | {H2['unpadded_minus_zg'][0]:+.2f} | [{H2['unpadded_minus_zg'][1]:+.2f}, {H2['unpadded_minus_zg'][2]:+.2f}] | [{zb[0]:+.2f}, {zb[1]:+.2f}] |",
+          f"| Unpadded − LC (point only) | {mg['UNPADDED'] - mg['LC']:+.2f} | – | – |",
+          "\n| Left-out family | Unpadded − Raw | Unpadded − LC |", "|---|---|---|"] + [
+          f"| {SHORT[k]} | {v['unpadded_minus_raw']:+.2f} | {v['unpadded_minus_lc']:+.2f} |" for k, v in H2["leave_one_family_out"].items()] + [
+          "\n| Mean *signed* gap | Raw | LC | Zero-gap | Unpadded |", "|---|---|---|---|---|",
+          "| points | " + " | ".join(f"{H2['mean_signed_gap'][k]:+.1f}" for k in keys) + " |",
           "\n## Table 3. H3: split-half reliability (Spearman, odd vs even instructions, %d models)\n" % H3["n_models"],
           "| Raw | Zero-gap | Unpadded |", "|---|---|---|",
           f"| {H3['split_half_spearman']['RAW']:.3f} | {H3['split_half_spearman']['ZG']:.3f} | {H3['split_half_spearman']['UNPADDED']:.3f} |",
