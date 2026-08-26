@@ -15,7 +15,9 @@
    1.824
   ],
   "share_models_positive_slope": 0.976,
-  "median_model_slope": 0.797
+  "median_model_slope": 0.797,
+  "b_two_way_fe": 0.691,
+  "odds_ratio_per_doubling_two_way_fe": 1.614
  },
  "H2": {
   "families": [
@@ -214,15 +216,59 @@
    ]
   },
   "unpadded_minus_raw": [
-   -6.788,
+   -7.147,
    -8.325,
    -5.144
   ],
   "unpadded_minus_zg": [
-   1.784,
+   2.493,
    -0.722,
    4.111
-  ]
+  ],
+  "unpadded_minus_raw_basic_ci": [
+   -9.15,
+   -5.969
+  ],
+  "unpadded_minus_zg_basic_ci": [
+   0.875,
+   5.708
+  ],
+  "bootstrap_mean_diffs": {
+   "unpadded_minus_raw": -6.788,
+   "unpadded_minus_zg": 1.784
+  },
+  "mean_signed_gap": {
+   "RAW": 14.584,
+   "LC": 7.141,
+   "ZG": 2.294,
+   "UNPADDED": 7.382
+  },
+  "leave_one_family_out": {
+   "alpaca-7b": {
+    "unpadded_minus_raw": -8.406,
+    "unpadded_minus_lc": 0.808
+   },
+   "Mixtral-8x7B-Instruct-v0.1": {
+    "unpadded_minus_raw": -6.697,
+    "unpadded_minus_lc": 0.113
+   },
+   "gpt-3.5-turbo-1106": {
+    "unpadded_minus_raw": -7.54,
+    "unpadded_minus_lc": 1.569
+   },
+   "gpt4_0613": {
+    "unpadded_minus_raw": -7.283,
+    "unpadded_minus_lc": 1.33
+   },
+   "claude-2.1": {
+    "unpadded_minus_raw": -6.936,
+    "unpadded_minus_lc": 1.388
+   },
+   "gpt4_1106_preview": {
+    "unpadded_minus_raw": -6.019,
+    "unpadded_minus_lc": -3.428
+   }
+  }
  },
  "H3": {
   "split_half_spearman": {
@@ -2227,5 +2273,5 @@
    "concise_median_x": -0.624
   }
  },
- "runtime_s": 231.8
+ "runtime_s": 353.5
 }

@@ -35,6 +35,12 @@ def ci(v):
     return [r2(np.percentile(v, 2.5)), r2(np.percentile(v, 97.5))]
 
 
+def basic_ci(theta, v):
+    """Basic (pivotal) bootstrap interval 2*theta - q, robust to a biased bootstrap mean."""
+    v = np.asarray(v, float)
+    return [r2(2 * theta - np.percentile(v, 97.5)), r2(2 * theta - np.percentile(v, 2.5))]
+
+
 def main():
     t0 = time.time()
     rows, models = data.load_all()
@@ -102,17 +108,36 @@ def main():
     zg_slopes = np.array([E.zero_gap(P[g], X[g])[1] for g in groups])
     avg_len = np.array([float(lb[n]["avg_length"]) for n in names])
 
+    g_point = {k: np.abs(gaps(S[k])).mean() for k in ("RAW", "LC", "ZG", "UNPADDED")}
+    d_raw, d_zg = g_point["UNPADDED"] - g_point["RAW"], g_point["UNPADDED"] - g_point["ZG"]
+    # leave one family out (point estimates of Unpadded - Raw and Unpadded - LC)
+    lofo = {}
+    for j, (f, *_ ) in enumerate(fam):
+        keep = np.arange(len(fam)) != j
+        a = {k: np.abs(gaps(S[k])[keep]).mean() for k in ("RAW", "LC", "UNPADDED")}
+        lofo[f] = {"unpadded_minus_raw": r2(a["UNPADDED"] - a["RAW"]), "unpadded_minus_lc": r2(a["UNPADDED"] - a["LC"])}
+    # robustness: slope with model AND instruction fixed effects (no bootstrap)
+    b_2way = E.judge_slope_2way(remap[M[in_fit]], I[in_fit], P[in_fit], X[in_fit])
+    print(f"two-way fixed effects: b = {b_2way:.3f} ({time.time() - t0:.0f}s)", flush=True)
+
     out = {
         "n_models": K, "n_variants": int(variant.sum()), "n_judgements": int(len(P)), "bootstrap": B,
         "H1": {"b_star": r2(b_hat), "b_star_ci": ci(boot_b),
                "odds_ratio_per_doubling": r2(np.exp(b_hat * np.log(2))),
                "odds_ratio_per_doubling_ci": [r2(np.exp(v * np.log(2))) for v in ci(boot_b)],
                "share_models_positive_slope": r2(np.mean(zg_slopes[~variant] > 0)),
-               "median_model_slope": r2(np.median(zg_slopes[~variant]))},
+               "median_model_slope": r2(np.median(zg_slopes[~variant])),
+               "b_two_way_fe": r2(b_2way), "odds_ratio_per_doubling_two_way_fe": r2(np.exp(b_2way * np.log(2)))},
         "H2": {"families": [], "mean_abs_gap": {k: r2(np.abs(gaps(S[k])).mean()) for k in ("RAW", "LC", "ZG", "UNPADDED")},
                "mean_abs_gap_ci": {k: ci(boot_gap[k]) for k in boot_gap},
-               "unpadded_minus_raw": [r2(np.mean(boot_diff_raw)), *ci(boot_diff_raw)],
-               "unpadded_minus_zg": [r2(np.mean(boot_diff_zg)), *ci(boot_diff_zg)]},
+               # [point estimate, percentile CI low, high]; the bootstrap mean is biased for |gap| statistics
+               "unpadded_minus_raw": [r2(d_raw), *ci(boot_diff_raw)],
+               "unpadded_minus_zg": [r2(d_zg), *ci(boot_diff_zg)],
+               "unpadded_minus_raw_basic_ci": basic_ci(d_raw, boot_diff_raw),
+               "unpadded_minus_zg_basic_ci": basic_ci(d_zg, boot_diff_zg),
+               "bootstrap_mean_diffs": {"unpadded_minus_raw": r2(np.mean(boot_diff_raw)), "unpadded_minus_zg": r2(np.mean(boot_diff_zg))},
+               "mean_signed_gap": {k: r2(gaps(S[k]).mean()) for k in ("RAW", "LC", "ZG", "UNPADDED")},
+               "leave_one_family_out": lofo},
         "H3": {"split_half_spearman": split, "n_models": int(len(std_models))},
         "descriptive": {
             "spearman_with_avg_length": {k: r2(spearman(S[k][std_models], avg_len[std_models])) for k in ("RAW", "LC", "ZG", "UNPADDED")},
