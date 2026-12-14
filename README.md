@@ -12,7 +12,7 @@
   <a href="paper/PREREGISTRATION.md"><img alt="Pre-registered" src="https://img.shields.io/badge/hypotheses-pre--registered-B6E33B"></a>
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-141026">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-3D6FB6">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-6%20passing-2EA043">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-10%20passing-2EA043">
 </p>
 
 <p align="center">
@@ -21,6 +21,19 @@
 </p>
 
 ---
+
+## Use it now: length-fair judging in your own evals
+
+If you compare models, prompts or agent outputs with an LLM judge:
+
+```bash
+pip install "unpadded-llm-length-bias @ git+https://github.com/TheVaibhavKapoor/unpadded-llm-length-bias"
+unpadded judge items.jsonl --model <judge> -o judgments.jsonl   # judged in both orders, any OpenAI-compatible API
+unpadded fit judgments.jsonl -o slope.json                      # how much YOUR judge pays for length
+unpadded score judgments.jsonl --slope slope.json               # raw vs length-controlled, with warnings
+```
+
+`score` warns about the exploits the paper found that length control misses: very short answers gaming the correction, and constant or templated output. Agents get a `fair-judge` skill (Claude Code) and [`AGENTS.md`](AGENTS.md) (Codex and others). [`setup/README.md`](setup/README.md) says which parts were measured (the slope method, and the data a fit needs) and which are engineering (judging in both orders, the prompt, the warning thresholds).
 
 ## The problem: verbosity and length bias
 
@@ -71,7 +84,7 @@ Or from your own judge data: `unpadded.estimators.judge_slope(model_ids, p, x)` 
 git clone https://github.com/TheVaibhavKapoor/unpadded-llm-length-bias
 cd unpadded-llm-length-bias
 pip install -r requirements.txt
-python -m pytest -q tests                  # 6 tests
+python -m pytest -q tests                  # 10 tests
 python scripts/run_experiments.py          # downloads ~35 MB of annotations, writes results/results.json
 python scripts/make_figures.py             # paper/figures/*.png and results/tables.md
 python scripts/exploratory_step.py         # the step-at-equal-length analysis (exploratory)
