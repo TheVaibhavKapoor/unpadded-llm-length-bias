@@ -11,5 +11,8 @@ keywords = ["llm", "llm-as-a-judge", "length-bias", "verbosity-bias", "alpacaeva
 [project.optional-dependencies]
 dev = ["pytest>=8", "matplotlib>=3.8"]
 
+[project.scripts]
+unpadded = "unpadded.cli:main"
+
 [tool.setuptools]
 packages = ["unpadded"]
